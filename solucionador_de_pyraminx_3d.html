@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solucionador de Pyraminx 3D</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#15172b;--card:#1f2240;--soft:#292d52;--border:#363b66;--text:#f1f0ff;--muted:#a4a7cc;--accent:#ffc857;--empty:#2d3158;--empty-stroke:#4a507f;--r:#ff6b7a;--g:#35d0a0;--b:#5b9dff;--y:#ffd166}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Outfit,system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:20px;display:flex;align-items:center;justify-content:center}
+button,label{font-family:inherit;transition:filter .12s,transform .12s}
+button:hover:not(:disabled),label:hover{filter:brightness(1.12)}
+button:active:not(:disabled){transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.app{width:100%;max-width:1100px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}
+.card{background:var(--card);border-radius:28px;padding:22px;display:flex;flex-direction:column}
+.left-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:24px;font-weight:700;margin:0}
+.btn-foto,.btn-sec,.face-tab,.move-chip,.btn-link,.close-btn{border:0;background:var(--soft);color:var(--text);cursor:pointer;font-weight:600;border-radius:999px}
+.btn-foto{padding:10px 18px;font-size:14px}
+.net-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 0}
+.net-svg{width:100%;max-width:580px;height:auto;user-select:none}
+.sticker{cursor:pointer;stroke-linejoin:round}.sticker:hover{filter:brightness(1.15)}
+.face-label{font-size:19px;font-weight:600;fill:var(--muted);text-anchor:middle}
+.left-bottom{display:flex;justify-content:center}
+.btn-resolve{width:100%;max-width:340px;border:0;border-radius:999px;padding:15px;font-size:17px;font-weight:700;background:var(--accent);color:#2a1e00;cursor:pointer}
+.btn-resolve:disabled{background:var(--soft);color:var(--muted);cursor:not-allowed}
+.viewer-box{position:relative;width:100%;flex:1;min-height:290px;background:#191b33;border-radius:20px;overflow:hidden;cursor:grab;touch-action:none}
+#pyraCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.viewer-hint{position:absolute;bottom:10px;right:14px;font-size:12px;color:var(--muted);pointer-events:none}
+.palette-area{margin-top:18px}
+.palette{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.color-btn{border:3px solid transparent;border-radius:18px;padding:13px 0;font-size:17px;font-weight:700;color:#15172b;cursor:pointer}
+.color-btn.active{border-color:#fff;transform:translateY(-3px)}
+.progress-row{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--muted)}
+.dots{display:flex;gap:7px;align-items:center}.dot{width:9px;height:9px;border-radius:50%;background:var(--border)}.dot.done{background:var(--g)}
+.status-box{display:none;margin-top:12px;padding:10px 14px;border-radius:14px;font-size:13px;background:var(--soft);border-left:4px solid var(--b)}
+.status-box.show{display:block}.status-box.error{border-color:var(--r)}.status-box.ok{border-color:var(--g)}
+.solution-card{display:none;margin-top:14px;padding:14px;border-radius:18px;background:#191b33}.solution-card.show{display:block}
+.sol-head{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:10px}
+.moves-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.move-chip{padding:7px 13px}.move-chip.current{background:var(--accent);color:#2a1e00}.move-chip.done{background:#1f4a46;color:var(--g)}
+.sol-desc{font-size:13px;color:var(--muted);margin-bottom:10px}
+.sol-nav,.cam-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-sec{padding:10px;font-size:13px}
+.btn-link{padding:7px 16px;font-size:13px;color:var(--muted);background:transparent}
+.modal-backdrop{position:fixed;inset:0;background:rgba(8,9,20,.75);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:440px;background:var(--card);border-radius:24px;padding:18px}
+.modal-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.modal-title{font-weight:700}
+.close-btn{width:32px;height:32px;font-size:18px}
+.face-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.face-tab{padding:8px 2px;font-size:12px}.face-tab.active{background:var(--accent);color:#2a1e00}
+.cam-stage{position:relative;aspect-ratio:4/3;background:#000;border-radius:16px;overflow:hidden;margin-bottom:12px}
+#camVideo{width:100%;height:100%;object-fit:cover}.cam-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:860px){body{padding:12px;align-items:flex-start}.app{grid-template-columns:minmax(0,1fr)}.card{padding:16px}}
+.cam-hint{font-size:13px;color:var(--muted);margin:0 0 10px;min-height:34px}
+#photoCanvas{width:100%;height:100%;touch-action:none;cursor:move}
+#photoCanvas[hidden],#camVideo[hidden]{display:none}
+.cam-overlay{z-index:1}#photoZoom{width:100%;margin:0 0 12px;accent-color:var(--accent)}
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- PANEL IZQUIERDO: Foto arriba-izquierda + Red 2D + Resolver abajo -->
+    <section class="card">
+      <div class="left-top">
+        <h1>Pyraminx</h1>
+        <button class="btn-foto" id="btnOpenCam" type="button" aria-label="Escanear con cámara">
+          <span aria-hidden="true">📷</span>
+          <span>Foto</span>
+        </button>
+      </div>
+
+      <div class="net-wrap">
+        <svg id="netSvg" class="net-svg" viewBox="0 0 640 445" aria-label="Red desplegada del Pyraminx"></svg>
+      </div>
+
+      <div class="left-bottom">
+        <button type="button" class="btn-resolve" id="btnSolve" disabled>
+          <span>Resolver</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- PANEL DERECHO: Visor 3D + Solo botones R G B Y + Progreso + Pasos -->
+    <aside class="card">
+      <div class="viewer-box" id="viewerBox">
+        <canvas id="pyraCanvas"></canvas>
+        <div class="viewer-hint">Arrastra para rotar</div>
+      </div>
+
+      <div class="palette-area">
+        <div class="palette" id="palette">
+          <button type="button" class="color-btn" data-color="R" style="background: var(--r);">R</button>
+          <button type="button" class="color-btn" data-color="G" style="background: var(--g);">G</button>
+          <button type="button" class="color-btn" data-color="B" style="background: var(--b);">B</button>
+          <button type="button" class="color-btn yellow" data-color="Y" style="background: var(--y);">Y</button>
+        </div>
+
+        <div class="progress-row">
+          <div class="dots" id="faceDots">
+            <span class="dot" data-face="L" title="Izquierda"></span>
+            <span class="dot" data-face="F" title="Frente"></span>
+            <span class="dot" data-face="R" title="Derecha"></span>
+            <span class="dot" data-face="D" title="Abajo"></span>
+          </div>
+          <span id="progressText">0 / 36</span>
+        </div>
+      </div>
+
+      <div class="status-box" id="statusBox"></div>
+
+      <div class="solution-card" id="solutionCard">
+        <div class="sol-head">
+          <span>Solución óptima</span>
+          <span id="solCounter">Paso 0 / 0</span>
+        </div>
+        <div class="moves-list" id="movesList"></div>
+        <div class="sol-desc" id="solDesc">Pulsa "Siguiente" para avanzar paso a paso.</div>
+        <div class="sol-nav">
+          <button type="button" class="btn-sec" id="btnPrevStep">← Anterior</button>
+          <button type="button" class="btn-sec" id="btnNextStep">Siguiente →</button>
+        </div>
+      </div>
+
+      <div style="margin-top:auto; padding-top:12px; display:flex; justify-content:center;">
+        <button type="button" class="btn-link" id="btnReset">Reiniciar</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- MODAL DE ESCÁNER CON CÁMARA -->
+  <div class="modal-backdrop" id="camModal">
+    <div class="modal">
+      <div class="modal-top">
+        <span class="modal-title">Escanear cara</span>
+        <button type="button" class="close-btn" id="btnCloseCam" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <div class="face-tabs" id="camFaceTabs">
+        <button type="button" class="face-tab active" data-face="F">Frente</button>
+        <button type="button" class="face-tab" data-face="L">Izquierda</button>
+        <button type="button" class="face-tab" data-face="R">Derecha</button>
+        <button type="button" class="face-tab" data-face="D">Abajo</button>
+      </div>
+
+      <p class="cam-hint" id="camHint"></p>
+      <div class="cam-stage">
+        <video id="camVideo" playsinline autoplay muted></video>
+        <canvas id="photoCanvas" width="800" height="600" hidden></canvas>
+        <svg id="camOverlay" class="cam-overlay" viewBox="0 0 400 300"></svg>
+      </div>
+
+      <input type="range" id="photoZoom" min="0.5" max="3" step="0.02" value="1" aria-label="Tamaño de la foto" hidden>
+      <div class="cam-actions">
+        <button type="button" class="btn-resolve" id="btnCapture" style="padding:10px; font-size:14px; max-width:none;">Capturar</button>
+        <label class="btn-sec" style="display:flex;align-items:center;justify-content:center;cursor:pointer;">
+          Subir foto
+          <input type="file" accept="image/*" id="fileFallback" style="display:none;" />
+        </label>
+      </div>
+      <canvas id="sampleCanvas" style="display:none;"></canvas>
+    </div>
+  </div>
+
+  <script src="solver.js"></script>
+  <script>
+    /*************************************************************************
+     * 1. ESTADO Y CONFIGURACIÓN
+     *************************************************************************/
+    const COLOR_HEX = { R: "#ff6b7a", G: "#35d0a0", B: "#5b9dff", Y: "#ffd166" };
+    const FACE_ORDER = ["F", "L", "R", "D"];
+    const FACE_LABEL = { F: "Frente", L: "Izquierda", R: "Derecha", D: "Abajo" };
+    const SOLVED_COLORS = { F: "G", L: "R", R: "B", D: "Y" };
+
+    let stickers = {
+      F: Array(9).fill(null),
+      L: Array(9).fill(null),
+      R: Array(9).fill(null),
+      D: Array(9).fill(null)
+    };
+
+    let selected = { face: "F", idx: 2 };
+    let activeColor = null;
+
+    let logicState = null;
+    let solutionMoves = [];
+    let currentStep = 0;
+    let baseStateBeforeSolve = null;
+
+    /*************************************************************************
+     * 2. RED 2D EN SVG
+     *************************************************************************/
+    const svgNS = "http://www.w3.org/2000/svg";
+    const netSvg = document.getElementById("netSvg");
+    const stickerEls = {};
+
+    function el(tag, attrs = {}) {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      return node;
+    }
+
+    function ptsStr(pts) {
+      return pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    }
+
+    // "outer": F, L, R = [punta, abajo izq., abajo der.]; D = [arriba izq., arriba der., punta]
+    function faceTriangles(face, outer) {
+      const [p, q, r] = outer.map(([x, y]) => [x, y, 0]);
+      // A, B, C en el mismo orden que FACES_3D
+      const [A, B, C] = { F: [p, q, r], L: [q, p, r], R: [p, r, q], D: [p, q, r] }[face];
+      return subTriPoints3D(A, B, C, FACES_3D[face].up).map(tri => {
+        const mx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3;
+        const my = (tri[0][1] + tri[1][1] + tri[2][1]) / 3;
+        return tri.map(t => [mx + (t[0] - mx) * 0.84, my + (t[1] - my) * 0.84]);
+      });
+    }
+
+    function buildNetSvg() {
+      netSvg.innerHTML = "";
+      const S = 200;
+      const H = S * Math.sqrt(3) / 2;
+      const gap = 14;
+      const cx = 320;
+      const topY = 40;
+
+      const layout = {
+        L: { x: cx - S - 8, label: topY - 14 },
+        F: { x: cx, label: topY - 14 },
+        R: { x: cx + S + 8, label: topY - 14 },
+        D: { x: cx, label: topY + 2 * H + 42 }
+      };
+
+      for (const face of FACE_ORDER) {
+        const { x, label } = layout[face];
+        const y = face === "D" ? topY + H + 12 : topY;
+        const outer = face === "D"
+          ? [[x - S/2, y], [x + S/2, y], [x, y + H]]
+          : [[x, y], [x - S/2, y + H], [x + S/2, y + H]];
+        netSvg.appendChild(el("polygon", {
+          points: ptsStr(outer), fill: "#1a1c36", stroke: "#363b66",
+          "stroke-width": 2, "stroke-linejoin": "round"
+        }));
+
+        stickerEls[face] = [];
+        faceTriangles(face, outer).forEach((pts, idx) => {
+          const poly = el("polygon", {
+            points: ptsStr(pts), fill: "var(--empty)", stroke: "var(--empty-stroke)",
+            "stroke-width": 1.6, class: "sticker"
+          });
+          poly.addEventListener("click", () => onStickerClick(face, idx));
+          netSvg.appendChild(poly);
+          stickerEls[face].push(poly);
+        });
+
+        const txt = el("text", { x, y: label, class: "face-label" });
+        txt.textContent = FACE_LABEL[face];
+        netSvg.appendChild(txt);
+      }
+
+      // Los 3 puntos negros en las esquinas superiores interiores que se juntan
+      [
+        [cx - S - 8, topY + 24],
+        [cx, topY + 24],
+        [cx + S + 8, topY + 24]
+      ].forEach(([x, y]) => {
+        netSvg.appendChild(el("circle", { cx: x, cy: y, r: 5, fill: "#ffffff" }));
+      });
+
+      refreshUI();
+    }
+
+    function onStickerClick(face, idx) {
+      selected = { face, idx }; // solo selecciona; pintan los botones de color
+      refreshUI();
+    }
+
+    function advanceToNextEmpty() {
+      const flat = [];
+      for (const f of FACE_ORDER) for (let i = 0; i < 9; i++) flat.push({ f, i });
+      const pos = flat.findIndex(x => x.f === selected.face && x.i === selected.idx);
+      for (let k = 1; k <= 36; k++) {
+        const next = flat[(pos + k) % 36];
+        if (!stickers[next.f][next.i]) {
+          selected = { face: next.f, idx: next.i };
+          return;
+        }
+      }
+    }
+
+    function refreshUI() {
+      let total = 0;
+
+      for (const f of FACE_ORDER) {
+        let faceFilled = 0;
+        for (let i = 0; i < 9; i++) {
+          const val = stickers[f][i];
+          const poly = stickerEls[f][i];
+          if (val) {
+            total++;
+            faceFilled++;
+          }
+          poly.setAttribute("fill", val ? COLOR_HEX[val] : "#2d3158");
+          const isSel = selected.face === f && selected.idx === i;
+          poly.setAttribute("stroke", isSel ? "#ffffff" : (val ? "rgba(0,0,0,0.25)" : "#4a507f"));
+          poly.setAttribute("stroke-width", isSel ? "3.8" : "1.6");
+        }
+        const dot = document.querySelector(`.dot[data-face="${f}"]`);
+        if (dot) dot.classList.toggle("done", faceFilled === 9);
+      }
+
+      document.getElementById("progressText").textContent = `${total} / 36`;
+      document.getElementById("btnSolve").disabled = total !== 36;
+
+      draw3D();
+    }
+
+    function showStatus(msg, type = "info") {
+      const box = document.getElementById("statusBox");
+      box.textContent = msg;
+      box.className = `status-box show ${type}`;
+    }
+
+    function hideStatus() {
+      document.getElementById("statusBox").className = "status-box";
+    }
+
+    /*************************************************************************
+     * 3. VISOR 3D INTERACTIVO EN CANVAS
+     *************************************************************************/
+    const viewerBox = document.getElementById("viewerBox");
+    const pyraCanvas = document.getElementById("pyraCanvas");
+    const ctx = pyraCanvas.getContext("2d");
+
+    const R = 1.05;
+    const V_TOP     = [0, R, 0];
+    const V_FRONT_L = [-R * 0.94, -R * 0.33, R * 0.54];
+    const V_FRONT_R = [ R * 0.94, -R * 0.33, R * 0.54];
+    const V_BACK    = [0, -R * 0.33, -R * 1.08];
+
+    const FACES_3D = {
+      F: { A: V_TOP, B: V_FRONT_L, C: V_FRONT_R, up: true },
+      L: { A: V_BACK, B: V_TOP, C: V_FRONT_L, up: false },
+      R: { A: V_TOP, B: V_BACK, C: V_FRONT_R, up: false },
+      D: { A: V_FRONT_L, B: V_FRONT_R, C: V_BACK, up: false }
+    };
+
+    let rotY = -0.36;
+    let rotX = 0.22;
+    let isDragging = false;
+    let lastX = 0, lastY = 0;
+
+    function bary3(A, B, C, u, v, w) {
+      return [A[0]*u + B[0]*v + C[0]*w, A[1]*u + B[1]*v + C[1]*w, A[2]*u + B[2]*v + C[2]*w];
+    }
+
+    function rotatePt(p) {
+      const cy = Math.cos(rotY), sy = Math.sin(rotY);
+      const x1 = p[0] * cy + p[2] * sy;
+      const z1 = -p[0] * sy + p[2] * cy;
+      const cx = Math.cos(rotX), sx = Math.sin(rotX);
+      const y2 = p[1] * cx - z1 * sx;
+      const z2 = p[1] * sx + z1 * cx;
+      return [x1, y2, z2];
+    }
+
+    function projectPt(p, w, h) {
+      const fov = 3.2;
+      const scale = Math.min(w, h) * 0.44;
+      const z = fov / (fov - p[2]);
+      return [w / 2 + p[0] * scale * z, h / 2 - p[1] * scale * z + 10, p[2]];
+    }
+
+    function subTriPoints3D(A, B, C, up) {
+      const tris = [];
+      const rowVert = (r, c) => bary3(A, B, C, 1 - r/3, (r - c)/3, c/3);
+      if (up) {
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c <= r; c++) {
+            tris.push([rowVert(r, c), rowVert(r+1, c), rowVert(r+1, c+1)]);
+            if (c < r) tris.push([rowVert(r, c), rowVert(r+1, c+1), rowVert(r, c+1)]);
+          }
+        }
+      } else {
+        for (let r = 2; r >= 0; r--) {
+          for (let c = 0; c <= r; c++) {
+            tris.push([rowVert(r, c), rowVert(r+1, c), rowVert(r+1, c+1)]);
+            if (c < r) tris.push([rowVert(r, c), rowVert(r+1, c+1), rowVert(r, c+1)]);
+          }
+        }
+      }
+      return tris;
+    }
+
+    function draw3D() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = viewerBox.clientWidth;
+      const h = viewerBox.clientHeight;
+      if (w === 0 || h === 0) return;
+      if (pyraCanvas.width !== w * dpr || pyraCanvas.height !== h * dpr) {
+        pyraCanvas.width = w * dpr;
+        pyraCanvas.height = h * dpr;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h * 0.85, Math.min(w, h) * 0.3, Math.min(w, h) * 0.055, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Con o sin giro, la pirámide se dibuja en dos piezas: la capa que gira y el resto
+      const move = anim ? anim.move : "U";
+      const { V, axis, G, H } = moveInfo(move);
+      const others = [V_TOP, V_FRONT_L, V_FRONT_R, V_BACK].filter(v => v !== V);
+      const P = others.map(W => V.map((c, k) => c + (W[k] - c) * (1 - layerCut(move)) * 3 / 4));
+      const cap = [[V, P[0], P[1]], [V, P[1], P[2]], [V, P[2], P[0]], [P[0], P[1], P[2]]];
+      const rest = [0, 1, 2].map(n => { const m = (n + 1) % 3; return [P[n], others[n], others[m], P[m]]; })
+        .concat([others, P]);
+
+      const drawPiece = (polys, moving) => {
+        const turn = q => rotatePt(moving && anim ? spin(q, axis, G, anim.angle) : q);
+        const center = mean(polys.flat());
+        for (const poly of polys) {
+          const pts = poly.map(turn);
+          const n = cross(sub(pts[1], pts[0]), sub(pts[2], pts[0]));
+          const mid = mean(pts);
+          if (dot(n, sub(mid, turn(center))) < 0) n.forEach((c, k) => n[k] = -c);
+          if (dot(n, sub([0, 0, 3.2], mid)) <= 0) continue; // cara oculta
+          path(pts.map(q => projectPt(q, w, h)));
+          ctx.fillStyle = ctx.strokeStyle = "#0d0e1c";
+          ctx.lineWidth = 3;
+          ctx.fill();
+          ctx.stroke();
+
+          // pegatinas que están sobre este polígono
+          const on = mean(poly);
+          for (const face of FACE_ORDER) {
+            const cfg = FACES_3D[face];
+            const fn = cross(sub(cfg.B, cfg.A), sub(cfg.C, cfg.A));
+            if (Math.abs(dot(fn, sub(on, cfg.A))) > 0.001) continue;
+            stickerTris(face).forEach((tri, idx) => {
+              if (inLayer(move, mean(tri)) !== moving) return;
+              path(tri.map(q => projectPt(turn(q), w, h)));
+              const col = stickers[face][idx];
+              const sel = !anim && selected.face === face && selected.idx === idx;
+              ctx.fillStyle = col ? COLOR_HEX[col] : "#4a507f";
+              ctx.fill();
+              ctx.strokeStyle = sel ? "#ffffff" : "#0d0e1c";
+              ctx.lineWidth = sel ? 2.4 : 1.1;
+              ctx.stroke();
+            });
+          }
+        }
+      };
+
+      // primero la pieza más lejana
+      const camSide = dot(rotatePt(axis), sub([0, 0, 3.2], rotatePt(G.map((c, k) => c + axis[k] * H * layerCut(move))))) > 0;
+      if (camSide) { drawPiece(rest, false); drawPiece(cap, true); }
+      else { drawPiece(cap, true); drawPiece(rest, false); }
+    }
+
+    /* ---------- Geometría de los giros y animación ---------- */
+    let anim = null, animId = 0, frames = [];
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
+    const mean = pts => [0, 1, 2].map(k => pts.reduce((t, q) => t + q[k], 0) / pts.length);
+
+    function path(pts) {
+      ctx.beginPath();
+      pts.forEach((q, k) => k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
+      ctx.closePath();
+      ctx.lineJoin = "round";
+    }
+
+    function stickerTris(face) {
+      const { A, B, C, up } = FACES_3D[face];
+      return subTriPoints3D(A, B, C, up).map(t => {
+        const m = mean(t);
+        return t.map(q => q.map((c, k) => m[k] + (c - m[k]) * 0.82));
+      });
+    }
+
+    function moveInfo(move) {
+      const V = { U: V_TOP, L: V_FRONT_L, R: V_FRONT_R, B: V_BACK }[move[0].toUpperCase()];
+      const G = mean([V_TOP, V_FRONT_L, V_FRONT_R, V_BACK]);
+      const d = sub(V, G), H = Math.hypot(...d);
+      return { V, G, H, axis: d.map(c => c / H) };
+    }
+
+    // Horario visto desde la punta = ángulo negativo
+    const moveAngle = move => (move.endsWith("'") ? 1 : -1) * 2 * Math.PI / 3;
+
+    const layerCut = move => move[0] === move[0].toLowerCase() ? 5 / 9 : 1 / 9;
+
+    function inLayer(move, q) {
+      const { axis, G, H } = moveInfo(move);
+      return dot(sub(q, G), axis) > H * layerCut(move);
+    }
+
+    function spin(q, axis, G, a) {
+      const v = sub(q, G), x = cross(axis, v), d = dot(axis, v) * (1 - Math.cos(a));
+      return v.map((c, k) => G[k] + c * Math.cos(a) + x[k] * Math.sin(a) + axis[k] * d);
+    }
+
+    // Colores después de un giro real
+    function turnColors(colors, move) {
+      const { axis, G } = moveInfo(move);
+      const all = FACE_ORDER.flatMap(f => stickerTris(f).map((t, i) => ({ f, i, c: mean(t) })));
+      const out = Object.fromEntries(FACE_ORDER.map(f => [f, colors[f].slice()]));
+      for (const st of all) {
+        if (!inLayer(move, st.c)) continue;
+        const to = spin(st.c, axis, G, moveAngle(move));
+        const dist = o => Math.hypot(...sub(o.c, to));
+        const dest = all.reduce((a, b) => dist(b) < dist(a) ? b : a);
+        out[dest.f][dest.i] = colors[st.f][st.i];
+      }
+      return out;
+    }
+
+    function stopAnim() {
+      cancelAnimationFrame(animId);
+      anim = null;
+    }
+
+    function playMove(move, done) {
+      let t0 = null;
+      anim = { move, angle: 0 };
+      const tick = t => {
+        t0 = t0 ?? t;
+        const k = Math.min(1, (t - t0) / 800);
+        anim.angle = moveAngle(move) * (0.5 - Math.cos(Math.PI * k) / 2);
+        draw3D();
+        if (k < 1) animId = requestAnimationFrame(tick);
+        else { anim = null; done(); }
+      };
+      animId = requestAnimationFrame(tick);
+    }
+
+    function startDrag(x, y) { isDragging = true; lastX = x; lastY = y; }
+    function moveDrag(x, y) {
+      if (!isDragging) return;
+      rotY += (x - lastX) * 0.012;
+      rotX = Math.max(-1.1, Math.min(1.1, rotX + (y - lastY) * 0.012));
+      lastX = x; lastY = y;
+      draw3D();
+    }
+    function endDrag() { isDragging = false; }
+
+    viewerBox.addEventListener("mousedown", e => startDrag(e.clientX, e.clientY));
+    window.addEventListener("mousemove", e => moveDrag(e.clientX, e.clientY));
+    window.addEventListener("mouseup", endDrag);
+    viewerBox.addEventListener("touchstart", e => {
+      if (e.touches[0]) startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    viewerBox.addEventListener("touchmove", e => {
+      if (e.touches[0]) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    viewerBox.addEventListener("touchend", endDrag);
+    window.addEventListener("resize", draw3D);
+
+    /*************************************************************************
+     * 4. PUENTE CON solver.js (los giros salen de la geometría 3D)
+     *************************************************************************/
+    const TODOS = ["U", "L", "R", "B"].flatMap(v => [v, v.toLowerCase()]).flatMap(g => [g, g + "'"]);
+    const INV_MOVE = Object.fromEntries(TODOS.map(g => [g, Solver.inverso(g)]));
+    const NOMBRES = { U: "Superior", L: "Izquierda", R: "Derecha", B: "Trasera" };
+    const MOVE_DESC = Object.fromEntries(TODOS.map(g => [g,
+      `Gira ${g[0] === g[0].toLowerCase() ? "solo la punta" : "la capa"} ${NOMBRES[g[0].toUpperCase()]} (${g}) en sentido ${g.endsWith("'") ? "antihorario" : "horario"}.`]));
+
+    // Se numeran las 36 pegatinas y se mira dónde acaba cada número tras cada giro
+    const numeradas = Object.fromEntries(FACE_ORDER.map((f, k) => [f, Array.from({ length: 9 }, (_, i) => k * 9 + i)]));
+    const PERMS = Object.fromEntries(TODOS.map(g => {
+      const t = turnColors(numeradas, g);
+      return [g, FACE_ORDER.flatMap(f => t[f])];
+    }));
+
+    // En cada vértice, la pegatina más cercana es la punta y la siguiente el centro
+    const ESQUINAS = [["u", V_TOP], ["l", V_FRONT_L], ["r", V_FRONT_R], ["b", V_BACK]].map(([letra, V]) => {
+      const punta = [], centro = [];
+      let opuesta;
+      FACE_ORDER.forEach((f, k) => {
+        const { A, B, C } = FACES_3D[f];
+        if (![A, B, C].includes(V)) { opuesta = k; return; }
+        const cerca = stickerTris(f)
+          .map((t, i) => [Math.hypot(...sub(mean(t), V)), k * 9 + i])
+          .sort((a, b) => a[0] - b[0]);
+        punta.push(cerca[0][1]);
+        centro.push(cerca[1][1]);
+      });
+      return { letra, punta, centro, opuesta };
+    });
+
+    /*************************************************************************
+     * 5. CONTROLES
+     *************************************************************************/
+    document.querySelectorAll(".color-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const col = btn.dataset.color;
+        stickers[selected.face][selected.idx] = col;
+        stopAnim();
+        solutionMoves = [];
+        currentStep = 0;
+        document.getElementById("solutionCard").classList.remove("show");
+        logicState = null;
+        advanceToNextEmpty();
+        refreshUI();
+      });
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      for (const f of FACE_ORDER) stickers[f] = Array(9).fill(null);
+      logicState = null;
+      stopAnim();
+      solutionMoves = [];
+      currentStep = 0;
+      document.getElementById("solutionCard").classList.remove("show");
+      hideStatus();
+      refreshUI();
+    });
+
+    document.getElementById("btnSolve").addEventListener("click", () => {
+      const counts = { R: 0, G: 0, B: 0, Y: 0 };
+      let missing = 0;
+      for (const f of FACE_ORDER) {
+        for (const v of stickers[f]) {
+          if (!v) missing++;
+          else counts[v]++;
+        }
+      }
+      if (missing > 0) {
+        showStatus(`Faltan ${missing} pegatinas por completar.`, "error");
+        return;
+      }
+      const bad = Object.entries(counts).filter(([, n]) => n !== 9);
+      if (bad.length > 0) {
+        showStatus(`Debe haber 9 de cada color (R:${counts.R}, G:${counts.G}, B:${counts.B}, Y:${counts.Y}).`, "error");
+        return;
+      }
+
+      const boton = document.getElementById("btnSolve");
+      boton.disabled = true;
+      showStatus("Buscando la solución…");
+      setTimeout(() => { // deja pintar el mensaje antes de calcular
+        const estado = FACE_ORDER.flatMap(f => stickers[f]);
+        boton.disabled = false;
+        if (estado.includes(null)) return hideStatus();
+        const t0 = performance.now();
+        const res = Solver.resolver(estado.join(""), PERMS, ESQUINAS);
+        if (res.error) return showStatus(res.error, "error");
+        solutionMoves = res.pasos;
+        currentStep = 0;
+        renderSolution();
+        showStatus(`Resuelto en ${((performance.now() - t0) / 1000).toFixed(1)} s (${solutionMoves.length} movimientos).`, "ok");
+      }, 50);
+    });
+
+    function renderSolution() {
+      const card = document.getElementById("solutionCard");
+      const list = document.getElementById("movesList");
+      card.classList.add("show");
+      list.innerHTML = "";
+      stopAnim();
+      frames = [Object.fromEntries(FACE_ORDER.map(f => [f, stickers[f].slice()]))];
+      solutionMoves.forEach(m => frames.push(turnColors(frames[frames.length - 1], m)));
+      solutionMoves.forEach((m, i) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "move-chip" + (i === currentStep ? " current" : (i < currentStep ? " done" : ""));
+        chip.textContent = m;
+        chip.addEventListener("click", () => { stopAnim(); currentStep = i; updateStepPreview(); });
+        list.appendChild(chip);
+      });
+      updateStepPreview();
+    }
+
+    function updateStepPreview() {
+      const total = solutionMoves.length;
+      document.getElementById("solCounter").textContent = `Paso ${currentStep} / ${total}`;
+      document.querySelectorAll(".move-chip").forEach((c, i) => {
+        c.className = "move-chip" + (i === currentStep ? " current" : (i < currentStep ? " done" : ""));
+      });
+      document.getElementById("solDesc").textContent = currentStep >= total
+        ? "¡Pyraminx resuelto!"
+        : MOVE_DESC[solutionMoves[currentStep]];
+
+      stickers = Object.fromEntries(FACE_ORDER.map(f => [f, frames[currentStep][f].slice()]));
+      refreshUI();
+    }
+
+    document.getElementById("btnPrevStep").addEventListener("click", () => {
+      if (!anim && currentStep > 0) {
+        playMove(INV_MOVE[solutionMoves[currentStep - 1]], () => { currentStep--; updateStepPreview(); });
+      }
+    });
+    document.getElementById("btnNextStep").addEventListener("click", () => {
+      if (!anim && currentStep < solutionMoves.length) {
+        playMove(solutionMoves[currentStep], () => { currentStep++; updateStepPreview(); });
+      }
+    });
+
+    /*************************************************************************
+     * 6. ESCÁNER CON CÁMARA (getUserMedia + HSV + Fallback archivo)
+     *************************************************************************/
+    const camModal = document.getElementById("camModal");
+    const camVideo = document.getElementById("camVideo");
+    const camOverlay = document.getElementById("camOverlay");
+    const sampleCanvas = document.getElementById("sampleCanvas");
+    let camStream = null;
+    let camFace = "F";
+
+    const photoCanvas = document.getElementById("photoCanvas");
+    const photoZoom = document.getElementById("photoZoom");
+    const camHint = document.getElementById("camHint");
+    const HINTS = {
+      F: "Cara frontal con la punta superior arriba.",
+      L: "Cara izquierda con la punta superior arriba.",
+      R: "Cara derecha con la punta superior arriba.",
+      D: "Pico hacia abajo. La arista que toca el frente queda arriba."
+    };
+    let photo = null, offX = 0, offY = 0, dragFrom = null, liveTimer = null;
+
+    // Los puntos salen de la misma geometría que la red, así el orden coincide
+    function guideCorners() {
+      return camFace === "D"
+        ? [[74, 48], [326, 48], [200, 266]]
+        : [[200, 28], [74, 246], [326, 246]];
+    }
+
+    function samplePoints() {
+      return faceTriangles(camFace, guideCorners()).map(t =>
+        [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3]);
+    }
+
+    // Dibuja en 800x600 exactamente lo que se ve en pantalla (sin deformar)
+    function drawFrame() {
+      const src = photo || camVideo;
+      const sw = photo ? photo.width : camVideo.videoWidth;
+      const sh = photo ? photo.height : camVideo.videoHeight;
+      if (!sw) return null;
+      sampleCanvas.width = 800;
+      sampleCanvas.height = 600;
+      const ctx2 = sampleCanvas.getContext("2d", { willReadFrequently: true });
+      const k = Math.max(800 / sw, 600 / sh) * (photo ? Number(photoZoom.value) : 1);
+      ctx2.drawImage(src, (800 - sw * k) / 2 + offX, (600 - sh * k) / 2 + offY, sw * k, sh * k);
+      return ctx2;
+    }
+
+    function readColors() {
+      const ctx2 = drawFrame();
+      if (!ctx2) return null;
+      return samplePoints().map(([x, y]) => {
+        const d = ctx2.getImageData(Math.round(x * 2) - 9, Math.round(y * 2) - 9, 18, 18).data;
+        // Mediana: ignora brillos y bordes negros
+        const med = o => {
+          const v = [];
+          for (let i = o; i < d.length; i += 4) v.push(d[i]);
+          return v.sort((a, b) => a - b)[v.length >> 1];
+        };
+        return classifyColor(med(0), med(1), med(2));
+      });
+    }
+
+    function drawCamOverlay() {
+      const colors = readColors();
+      if (photo) {
+        const view = photoCanvas.getContext("2d");
+        view.clearRect(0, 0, 800, 600);
+        view.drawImage(sampleCanvas, 0, 0);
+      }
+      camOverlay.innerHTML = "";
+      camOverlay.appendChild(el("polygon", {
+        points: ptsStr(guideCorners()),
+        fill: "none", stroke: "#ffffff", "stroke-width": 3, "stroke-linejoin": "round"
+      }));
+      samplePoints().forEach(([x, y], i) => {
+        camOverlay.appendChild(el("circle", {
+          cx: x, cy: y, r: 9,
+          fill: colors && colors[i] ? COLOR_HEX[colors[i]] : "rgba(0,0,0,0.3)",
+          stroke: "#ffffff", "stroke-width": 2
+        }));
+      });
+      camHint.textContent = HINTS[camFace] + (photo ? " Arrastra la foto y ajusta el tamaño." : "");
+    }
+
+    function setPhoto(img) {
+      photo = img;
+      offX = offY = 0;
+      photoZoom.value = 1;
+      photoZoom.hidden = photoCanvas.hidden = !img;
+      camVideo.hidden = !!img;
+      document.getElementById("btnCapture").textContent = img ? "Usar colores" : "Capturar";
+    }
+
+    async function openCamera() {
+      camModal.classList.add("open");
+      camFace = selected.face;
+      document.querySelectorAll("#camFaceTabs .face-tab").forEach(t => t.classList.toggle("active", t.dataset.face === camFace));
+      setPhoto(null);
+      drawCamOverlay();
+      clearInterval(liveTimer);
+      liveTimer = setInterval(() => { if (!photo) drawCamOverlay(); }, 250);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } }, audio: false
+        });
+        if (!camModal.classList.contains("open") || camStream) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
+        camStream = stream;
+        camVideo.srcObject = stream;
+      } catch (err) {
+        camHint.textContent = "No se pudo abrir la cámara. Usa «Subir foto».";
+      }
+    }
+
+    function closeCamera() {
+      camModal.classList.remove("open");
+      clearInterval(liveTimer);
+      if (camStream) camStream.getTracks().forEach(t => t.stop());
+      camStream = null;
+      camVideo.srcObject = null;
+    }
+
+    document.getElementById("btnOpenCam").addEventListener("click", openCamera);
+    document.getElementById("btnCloseCam").addEventListener("click", closeCamera);
+
+    document.querySelectorAll("#camFaceTabs .face-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        camFace = tab.dataset.face;
+        document.querySelectorAll("#camFaceTabs .face-tab").forEach(t => t.classList.toggle("active", t === tab));
+        setPhoto(null);
+        drawCamOverlay();
+      });
+    });
+
+    photoZoom.addEventListener("input", drawCamOverlay);
+    photoCanvas.addEventListener("pointerdown", e => {
+      dragFrom = [e.clientX, e.clientY];
+      photoCanvas.setPointerCapture(e.pointerId);
+    });
+    photoCanvas.addEventListener("pointermove", e => {
+      if (!dragFrom) return;
+      const k = 800 / photoCanvas.clientWidth;
+      offX += (e.clientX - dragFrom[0]) * k;
+      offY += (e.clientY - dragFrom[1]) * k;
+      dragFrom = [e.clientX, e.clientY];
+      drawCamOverlay();
+    });
+    ["pointerup", "pointercancel"].forEach(n => photoCanvas.addEventListener(n, () => dragFrom = null));
+
+    function rgbToHsv(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+      let h = 0;
+      if (d !== 0) {
+        if (max === r) h = ((g - b) / d) % 6;
+        else if (max === g) h = (b - r) / d + 2;
+        else h = (r - g) / d + 4;
+        h *= 60;
+        if (h < 0) h += 360;
+      }
+      return { h, s: max === 0 ? 0 : d / max, v: max };
+    }
+
+    function classifyColor(r, g, b) {
+      const { h, s, v } = rgbToHsv(r, g, b);
+      if (s < 0.3 || v < 0.2) return null; // gris, blanco o negro: no adivinar
+      if (h < 20 || h >= 320) return "R";
+      if (h < 72) return "Y";
+      if (h < 180) return "G";
+      if (h < 265) return "B";
+      return null;
+    }
+
+    document.getElementById("btnCapture").addEventListener("click", () => {
+      const colors = readColors();
+      if (!colors) {
+        camHint.textContent = "La cámara aún no está lista. Permite el acceso o usa «Subir foto».";
+        return;
+      }
+      stickers[camFace] = colors;
+      logicState = null;
+      stopAnim();
+      solutionMoves = [];
+      currentStep = 0;
+      document.getElementById("solutionCard").classList.remove("show");
+      refreshUI();
+      const missing = colors.filter(c => !c).length;
+      showStatus(missing
+        ? `Cara "${FACE_LABEL[camFace]}": ${missing} sin reconocer, píntalas a mano.`
+        : `Cara "${FACE_LABEL[camFace]}" escaneada.`, missing ? "info" : "ok");
+      closeCamera();
+    });
+
+    document.getElementById("fileFallback").addEventListener("change", e => {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => { setPhoto(img); drawCamOverlay(); URL.revokeObjectURL(img.src); };
+      img.onerror = () => camHint.textContent = "No se pudo leer esa imagen. Prueba con JPG o PNG.";
+      img.src = URL.createObjectURL(file);
+    });
+
+    buildNetSvg();
+  </script>
+</body>
+</html>
